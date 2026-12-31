@@ -67,11 +67,13 @@ internal sealed class CampusWalkWindow : GameWindow
         GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);
         GL.BufferData(BufferTarget.ArrayBuffer, vertices.Length * sizeof(float), vertices, BufferUsageHint.StaticDraw);
 
-        var stride = 6 * sizeof(float);
+        var stride = 9 * sizeof(float);
         GL.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, stride, 0);
         GL.EnableVertexAttribArray(0);
         GL.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, stride, 3 * sizeof(float));
         GL.EnableVertexAttribArray(1);
+        GL.VertexAttribPointer(2, 3, VertexAttribPointerType.Float, false, stride, 6 * sizeof(float));
+        GL.EnableVertexAttribArray(2);
 
         CursorState = CursorState.Grabbed;
         Console.WriteLine($"OpenGL: {GL.GetString(StringName.Version)}");
@@ -164,7 +166,33 @@ internal sealed class CampusWalkWindow : GameWindow
         AddQuad(data, b, f, g, c, new(0.62f, 0.58f, 0.48f));
         AddQuad(data, d, c, g, h, new(0.82f, 0.78f, 0.68f));
         AddQuad(data, e, f, b, a, new(0.52f, 0.48f, 0.40f));
-        return data.ToArray();
+        return ConvertToLitVertices(data);
+    }
+
+    private static float[] ConvertToLitVertices(List<float> flatVertices)
+    {
+        var result = new List<float>(flatVertices.Count / 6 * 9);
+        for (var i = 0; i + 17 < flatVertices.Count; i += 18)
+        {
+            var a = new Vector3(flatVertices[i], flatVertices[i + 1], flatVertices[i + 2]);
+            var b = new Vector3(flatVertices[i + 6], flatVertices[i + 7], flatVertices[i + 8]);
+            var c = new Vector3(flatVertices[i + 12], flatVertices[i + 13], flatVertices[i + 14]);
+            var normal = Vector3.Normalize(Vector3.Cross(b - a, c - a));
+            for (var vertex = 0; vertex < 3; vertex++)
+            {
+                var offset = i + vertex * 6;
+                result.Add(flatVertices[offset]);
+                result.Add(flatVertices[offset + 1]);
+                result.Add(flatVertices[offset + 2]);
+                result.Add(normal.X);
+                result.Add(normal.Y);
+                result.Add(normal.Z);
+                result.Add(flatVertices[offset + 3]);
+                result.Add(flatVertices[offset + 4]);
+                result.Add(flatVertices[offset + 5]);
+            }
+        }
+        return result.ToArray();
     }
 
     private static void AddQuad(List<float> data, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 color)
@@ -211,25 +239,42 @@ internal sealed class CampusWalkWindow : GameWindow
     private const string VertexShaderSource = """
         #version 330 core
         layout (location = 0) in vec3 aPosition;
-        layout (location = 1) in vec3 aColor;
+        layout (location = 1) in vec3 aNormal;
+        layout (location = 2) in vec3 aColor;
         uniform mat4 uModel;
         uniform mat4 uView;
         uniform mat4 uProjection;
         out vec3 vColor;
+        out vec3 vNormal;
+        out vec3 vWorldPosition;
         void main()
         {
+            vec4 worldPosition = uModel * vec4(aPosition, 1.0);
+            vWorldPosition = worldPosition.xyz;
+            vNormal = mat3(uModel) * aNormal;
             vColor = aColor;
-            gl_Position = uProjection * uView * uModel * vec4(aPosition, 1.0);
+            gl_Position = uProjection * uView * worldPosition;
         }
         """;
 
     private const string FragmentShaderSource = """
         #version 330 core
         in vec3 vColor;
+        in vec3 vNormal;
+        in vec3 vWorldPosition;
         out vec4 FragColor;
         void main()
         {
-            FragColor = vec4(vColor, 1.0);
+            vec3 normal = normalize(vNormal);
+            vec3 lightDirection = normalize(vec3(-0.35, 0.85, 0.42));
+            float diffuse = max(dot(normal, lightDirection), 0.0);
+            float lighting = 0.34 + diffuse * 0.76;
+            vec3 litColor = vColor * lighting;
+
+            float distanceToCamera = length(vWorldPosition);
+            float fog = clamp((distanceToCamera - 90.0) / 500.0, 0.0, 0.72);
+            vec3 skyColor = vec3(0.52, 0.72, 0.88);
+            FragColor = vec4(mix(litColor, skyColor, fog), 1.0);
         }
         """;
 }
