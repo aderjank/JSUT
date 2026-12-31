@@ -21,5 +21,17 @@ jobs:
 
       - name: Restore
         run: dotnet restore src/JSUTCampusWalk/JSUTCampusWalk.csproj
+
       - name: Build
         run: dotnet build src/JSUTCampusWalk/JSUTCampusWalk.csproj --configuration Release --no-restore
+
+      - name: Publish Windows x64
+        run: dotnet publish src/JSUTCampusWalk/JSUTCampusWalk.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/JSUTCampusWalk-win-x64
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JSUTCampusWalk-win-x64
+          path: artifacts/JSUTCampusWalk-win-x64/
+          if-no-files-found: error
+          retention-days: 14
