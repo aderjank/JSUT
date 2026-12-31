@@ -3,7 +3,7 @@
 江苏理工学院校园三维漫游项目，目标是在 Windows 64 位电脑上提供第一人称校园浏览体验。
 
 > **当前状态：可编译的 OpenGL 原型 + OBJ 场景加载器。**  
-> 程序能加载放在 `Assets/Campus/campus.obj` 的三角化 OBJ 网格，并读取同目录 MTL 的基础漫反射颜色。尚未接入收到的原始 Blender 文件，也尚未实现贴图渲染、真实碰撞、阴影和完整游戏体验。
+> 程序能加载放在 `Assets/Campus/campus.obj` 的三角化 OBJ 网格，并读取同目录 MTL 的基础漫反射颜色。尚未接入收到的原始 Blender 文件，也已加入基础三角面法线、方向光漫反射和距离雾；尚未实现贴图渲染、真实碰撞、动态阴影和完整游戏体验。
 
 ## 已提交内容
 
@@ -42,11 +42,11 @@ dotnet build .\src\JSUTCampusWalk\JSUTCampusWalk.csproj -c Release
 dotnet run --project .\src\JSUTCampusWalk\JSUTCampusWalk.csproj
 ```
 
-GitHub Actions 会构建 Windows x64 并上传短期测试构件。请从 Actions 对应运行记录的 Artifacts 下载；正式 Release 需在模型导入和运行测试通过后发布。
+GitHub Actions 会构建 self-contained 单文件 Windows x64 程序并上传短期测试构件（14 天有效）。请从 Actions 对应运行记录的 Artifacts 下载；正式 Release 需在模型导入和运行测试通过后发布。
 
 ## 已知限制
 
-- 仅支持 OBJ 三角面与 MTL 的 `Kd` 基础颜色；暂不支持贴图、法线贴图、PBR 材质、透明材质。
+- 仅支持 OBJ 三角面与 MTL 的 `Kd` 基础颜色；支持基础方向光与距离雾，暂不支持贴图、法线贴图、PBR 材质、透明材质。
 - 模型会按最长边缩放到约 220 个世界单位，并移动到原点附近。
 - 当前没有场景分块、LOD、视锥剔除和碰撞系统；超大场景可能消耗大量内存并影响帧率。
 - Blender 文件名中包含“主教楼”，但完整校园范围仍需在 Blender 中实际检查。
