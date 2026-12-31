@@ -1,0 +1,39 @@
+# Build outputs
+[Bb]in/
+[Oo]bj/
+out/
+build/
+dist/
+publish/
+*.user
+*.suo
+*.cache
+*.pdb
+*.log
+
+# IDE
+.vs/
+.idea/
+.vscode/
+
+# Blender backups and temporary files
+*.blend1
+*.blend2
+*.tmp
+*.bak
+
+# Large binary assets (manage separately with Git LFS)
+*.blend
+*.blend.gz
+*.exe
+*.dll
+*.zip
+*.7z
+*.rar
+*.pak
+*.z
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
