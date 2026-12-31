@@ -18,7 +18,7 @@ dotnet run --project .\src\JSUTCampusWalk\JSUTCampusWalk.csproj
 
 ## 下载免安装 .NET Runtime 的 Windows 程序
 
-GitHub Actions 会在 Windows runner 上执行 restore、build、publish，生成 self-contained 单文件 Windows x64 程序，并上传名为 `JSUTCampusWalk-win-x64` 的短期构件（保留 14 天）。
+GitHub Actions 会在 Windows runner 上执行 restore、build、OBJ 加载器单元测试和 publish，生成 self-contained 单文件 Windows x64 程序，并上传名为 `JSUTCampusWalk-win-x64` 的短期构件（保留 14 天）。
 
 1. 打开仓库 Actions 页面。
 2. 进入最新的绿色成功运行记录。
