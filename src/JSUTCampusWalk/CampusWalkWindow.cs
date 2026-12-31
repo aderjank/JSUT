@@ -15,6 +15,7 @@ internal sealed class CampusWalkWindow : GameWindow
     private int _viewLocation;
     private int _projectionLocation;
     private int _modelLocation;
+    private int _cameraPositionLocation;
     private int _vertexCount;
     private Matrix4 _sceneModel = Matrix4.Identity;
     private string _sceneStatus = "Built-in test scene";
@@ -35,6 +36,7 @@ internal sealed class CampusWalkWindow : GameWindow
         _viewLocation = GL.GetUniformLocation(_shader, "uView");
         _projectionLocation = GL.GetUniformLocation(_shader, "uProjection");
         _modelLocation = GL.GetUniformLocation(_shader, "uModel");
+        _cameraPositionLocation = GL.GetUniformLocation(_shader, "uCameraPosition");
 
         var modelPath = FindCampusModel();
         float[] vertices;
@@ -112,6 +114,7 @@ internal sealed class CampusWalkWindow : GameWindow
         GL.UniformMatrix4(_viewLocation, false, ref view);
         GL.UniformMatrix4(_projectionLocation, false, ref projection);
         GL.UniformMatrix4(_modelLocation, false, ref model);
+        GL.Uniform3(_cameraPositionLocation, _camera.Position);
         GL.DrawArrays(PrimitiveType.Triangles, 0, _vertexCount);
 
         SwapBuffers();
@@ -177,7 +180,8 @@ internal sealed class CampusWalkWindow : GameWindow
             var a = new Vector3(flatVertices[i], flatVertices[i + 1], flatVertices[i + 2]);
             var b = new Vector3(flatVertices[i + 6], flatVertices[i + 7], flatVertices[i + 8]);
             var c = new Vector3(flatVertices[i + 12], flatVertices[i + 13], flatVertices[i + 14]);
-            var normal = Vector3.Normalize(Vector3.Cross(b - a, c - a));
+            var cross = Vector3.Cross(b - a, c - a);
+            var normal = cross.LengthSquared > 1e-12f ? Vector3.Normalize(cross) : Vector3.UnitY;
             for (var vertex = 0; vertex < 3; vertex++)
             {
                 var offset = i + vertex * 6;
@@ -197,8 +201,9 @@ internal sealed class CampusWalkWindow : GameWindow
 
     private static void AddQuad(List<float> data, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 color)
     {
-        AddVertex(data, a, color); AddVertex(data, b, color); AddVertex(data, c, color);
-        AddVertex(data, a, color); AddVertex(data, c, color); AddVertex(data, d, color);
+        // Reverse winding so the ground faces +Y and box faces point outward.
+        AddVertex(data, a, color); AddVertex(data, c, color); AddVertex(data, b, color);
+        AddVertex(data, a, color); AddVertex(data, d, color); AddVertex(data, c, color);
     }
 
     private static void AddVertex(List<float> data, Vector3 p, Vector3 color)
@@ -262,6 +267,7 @@ internal sealed class CampusWalkWindow : GameWindow
         in vec3 vColor;
         in vec3 vNormal;
         in vec3 vWorldPosition;
+        uniform vec3 uCameraPosition;
         out vec4 FragColor;
         void main()
         {
@@ -271,7 +277,7 @@ internal sealed class CampusWalkWindow : GameWindow
             float lighting = 0.34 + diffuse * 0.76;
             vec3 litColor = vColor * lighting;
 
-            float distanceToCamera = length(vWorldPosition);
+            float distanceToCamera = length(vWorldPosition - uCameraPosition);
             float fog = clamp((distanceToCamera - 90.0) / 500.0, 0.0, 0.72);
             vec3 skyColor = vec3(0.52, 0.72, 0.88);
             FragColor = vec4(mix(litColor, skyColor, fog), 1.0);
