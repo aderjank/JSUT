@@ -9,6 +9,7 @@
 
 - `src/JSUTCampusWalk/`：C# / .NET 8 / OpenTK 程序。
 - `ObjModel.cs`：Wavefront OBJ/MTL 基础网格读取器。
+- `tools/blender/audit_scene.py`：只读审计 Blender 场景、网格统计与贴图依赖。
 - `tools/blender/export_obj.py`：从 Blender 导出 OBJ 的辅助脚本。
 - `.github/workflows/build-windows.yml`：Windows x64 自动构建与发布构件。
 - `docs/`：构建、资源核验和模型导入说明；`BLENDER_SCENE_AUDIT.md` 记录了原始场景文件的静态审查结果。
