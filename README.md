@@ -1,32 +1,36 @@
 # JSUT Campus Walk
 
-江苏理工学院校园三维漫游项目。目标是将校园 Blender 场景整理为可在 Windows 64 位电脑运行的第一人称漫游程序，并逐步公开可维护的项目源码。
+江苏理工学院校园三维漫游项目，目标是在 Windows 64 位电脑上提供第一人称校园浏览体验。
 
-> **当前状态：源码原型已提交，校园模型尚未接入。**  
-> 仓库包含 OpenTK / OpenGL 3.3 的第一阶段程序骨架和 Windows CI 构建流程。该原型目前绘制测试地面与占位方块，支持基本第一人称移动；尚未恢复原 EXE 的完整功能，也没有加载校园模型。
+> **当前状态：可编译的 OpenGL 原型 + OBJ 场景加载器。**  
+> 程序能加载放在 `Assets/Campus/campus.obj` 的三角化 OBJ 网格，并读取同目录 MTL 的基础漫反射颜色。尚未接入收到的原始 Blender 文件，也尚未实现贴图渲染、真实碰撞、阴影和完整游戏体验。
 
 ## 已提交内容
 
-- `src/JSUTCampusWalk/`：C# / .NET 8 / OpenTK 程序原型。
-- `.github/workflows/build-windows.yml`：Windows x64 自动构建工作流。
-- `docs/BUILD.md`：本地构建说明。
-- `docs/ASSET_INVENTORY.md`：已收到文件的检查记录。
-- `docs/REBUILD_PLAN.md`：重建路线图。
+- `src/JSUTCampusWalk/`：C# / .NET 8 / OpenTK 程序。
+- `ObjModel.cs`：Wavefront OBJ/MTL 基础网格读取器。
+- `tools/blender/export_obj.py`：从 Blender 导出 OBJ 的辅助脚本。
+- `.github/workflows/build-windows.yml`：Windows x64 自动构建与发布构件。
+- `docs/`：构建、资源核验和模型导入说明。
 
-## 操作
+## 控制方式
 
 | 按键 | 功能 |
 |---|---|
 | W / A / S / D | 前后左右移动 |
 | 鼠标 | 转动视角 |
 | Shift | 加速 |
-| Space / Ctrl | 上升 / 下降（原型调试用） |
+| Space / Ctrl | 上升 / 下降（调试用） |
 | Esc | 退出 |
 
-## 当前资源情况
+## 导入校园模型
 
-- `JSUT_CM11_4_主教楼.blend`：已收到并成功解压为 Blender 文件，约 511 MiB；场景完整性、外部贴图及是否覆盖完整校园仍需在 Blender 中核验。
-- `CM11_9_Walk.exe`：已确认是 Windows x64 Mono/.NET 程序集。静态字符串显示使用 OpenGL 3.3 / GLSL，并引用 `campus.z`、`physics.z` 等资源名称；原始工程和这些资源尚未取得。
+1. 在 Blender 中打开校园场景并检查外部贴图。
+2. 在仓库根目录运行 `blender -b "your_scene.blend" --python tools/blender/export_obj.py`。
+3. 确认 `Assets/Campus/campus.obj`、对应 MTL 和依赖资源均存在。
+4. 运行程序；若 OBJ 不存在，程序显示内置测试场景。
+
+详见 [模型导入指南](docs/MODEL_IMPORT.md)。
 
 ## 构建
 
@@ -38,16 +42,16 @@ dotnet build .\src\JSUTCampusWalk\JSUTCampusWalk.csproj -c Release
 dotnet run --project .\src\JSUTCampusWalk\JSUTCampusWalk.csproj
 ```
 
-GitHub Actions 会在 Windows runner 上执行 restore 和 build。以 Actions 成功记录为准；在 CI 成功前不将该原型标记为已验证构建。
+GitHub Actions 会构建 Windows x64 并上传短期测试构件。请从 Actions 对应运行记录的 Artifacts 下载；正式 Release 需在模型导入和运行测试通过后发布。
 
-## 后续计划
+## 已知限制
 
-1. 在 Blender 中核验模型范围、材质、贴图和外部依赖。
-2. 建立可重复的 Blender 场景导出流程。
-3. 实现场景导入、纹理、碰撞、阴影和画质设置。
-4. 在 Windows x64 环境验证性能与稳定性。
-5. 将经过验证的版本发布到 GitHub Releases。
+- 仅支持 OBJ 三角面与 MTL 的 `Kd` 基础颜色；暂不支持贴图、法线贴图、PBR 材质、透明材质。
+- 模型会按最长边缩放到约 220 个世界单位，并移动到原点附近。
+- 当前没有场景分块、LOD、视锥剔除和碰撞系统；超大场景可能消耗大量内存并影响帧率。
+- Blender 文件名中包含“主教楼”，但完整校园范围仍需在 Blender 中实际检查。
+- 原 EXE 中发现 OpenGL/GLSL 与自定义资源名称，只能作为重建线索，不代表原工程已恢复。
 
-## 大文件与许可
+## 大型资源与许可
 
-模型和 EXE 均超过 GitHub 普通 Git 文件的 100 MiB 限制，暂不直接提交。后续根据文件授权与体积使用 Git LFS 或 GitHub Releases。确认模型、贴图、字体等素材的授权范围前，不指定开源许可证。
+原始 Blender 文件及旧 EXE 均超过 GitHub 普通 Git 文件的 100 MiB 限制，暂不直接提交。公开模型前须确认其版权和再分发许可；后续按情况使用 Git LFS 或 GitHub Releases。
