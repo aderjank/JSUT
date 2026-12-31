@@ -1,3 +1,35 @@
+# 江苏理工学院漫游 · 中吴校区
+
+**[下载 Windows 漫游程序（ZIP，159 MiB）](https://github.com/aderjank/JSUT/releases/download/v11.9/JSUT-Campus-Walk-CM11.9-Windows.zip)**　·　[CM11.9 发布说明与开发资料](https://github.com/aderjank/JSUT/releases/tag/v11.9)
+
+下载后选择「全部解压」，双击 **江苏理工学院漫游.exe**，在标题界面按 **Enter** 进入校园。场景、地图和导航都已内置，无需安装 Blender。GitHub 的绿色 Code → Download ZIP 下载的是仓库源码，游玩请用上面的链接。
+
+![南苑生活区实机画面](docs/cm11-9/nanyuan.png)
+
+## 从南苑东门走进内院
+
+按 **F10** 到东门，朝蓝色雨棚方向走入院中。想试试导航，可以按 **F9** 到 68 号楼西墙，再按 **M** 打开地图，右键点击 **19 号内院**，跟随路线绕到东门。
+
+| 操作 | 按键 |
+| --- | --- |
+| 移动、转向 | WASD、鼠标 |
+| 跑步、跳跃、蹲下 | Shift、空格、Ctrl |
+| 地图、传送、步行导航 | M 打开地图，左键传送，右键设目的地 |
+| 开关导航、返回最近落点 | G、R |
+| 切换光线、画质、全屏 | T、Q、F11 |
+| 截图、暂停 | F12、Esc |
+
+![校园地图与地点选择](docs/cm11-9/map.png)
+
+双击包内的 **南苑九处全景.html** 可在浏览器离线查看全景。拖动鼠标环视，按 D 换光线，按 M 打开位置图。模型依据照片估算，仅供虚拟漫游。
+
+## 开发资料
+
+[CM11.9 附件](https://github.com/aderjank/JSUT/releases/tag/v11.9) 中的 Source-Walk 包含漫游源码与场景，Source-Blender 包含建模源文件，Source-Panorama 包含全景查看器与机位。
+
+<details>
+<summary>早期 OpenTK 原型与构建说明（独立于 CM11.9 玩家版）</summary>
+
 # JSUT Campus Walk
 
 江苏理工学院校园三维漫游项目，目标是在 Windows 64 位电脑上提供第一人称校园浏览体验。
@@ -56,3 +88,6 @@ GitHub Actions 会构建 self-contained 单文件 Windows x64 程序并上传短
 ## 大型资源与许可
 
 原始 Blender 文件及旧 EXE 均超过 GitHub 普通 Git 文件的 100 MiB 限制，暂不直接提交。公开模型前须确认其版权和再分发许可；后续按情况使用 Git LFS 或 GitHub Releases。
+
+</details>
+
