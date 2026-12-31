@@ -16,6 +16,8 @@ internal sealed class CampusWalkWindow : GameWindow
     private int _projectionLocation;
     private int _modelLocation;
     private int _vertexCount;
+    private Matrix4 _sceneModel = Matrix4.Identity;
+    private string _sceneStatus = "Built-in test scene";
 
     public CampusWalkWindow(GameWindowSettings gameSettings, NativeWindowSettings nativeSettings)
         : base(gameSettings, nativeSettings) { }
@@ -25,15 +27,40 @@ internal sealed class CampusWalkWindow : GameWindow
         base.OnLoad();
         GL.ClearColor(0.52f, 0.72f, 0.88f, 1f);
         GL.Enable(EnableCap.DepthTest);
+        GL.Enable(EnableCap.CullFace);
+        GL.CullFace(CullFaceMode.Back);
+        GL.FrontFace(FrontFaceDirection.Ccw);
 
         _shader = CreateShaderProgram(VertexShaderSource, FragmentShaderSource);
         _viewLocation = GL.GetUniformLocation(_shader, "uView");
         _projectionLocation = GL.GetUniformLocation(_shader, "uProjection");
         _modelLocation = GL.GetUniformLocation(_shader, "uModel");
 
-        var vertices = BuildStarterGeometry();
-        _vertexCount = vertices.Length / 6;
+        var modelPath = FindCampusModel();
+        float[] vertices;
+        if (modelPath is not null)
+        {
+            try
+            {
+                var campus = ObjModel.Load(modelPath);
+                vertices = campus.Vertices;
+                _sceneModel = campus.GetModelMatrix();
+                _sceneStatus = $"Campus OBJ: {Path.GetFileName(modelPath)} ({campus.VertexCount:N0} vertices)";
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Campus model load failed: {ex.Message}");
+                vertices = BuildStarterGeometry();
+                _sceneStatus = "Model load failed; built-in test scene";
+            }
+        }
+        else
+        {
+            vertices = BuildStarterGeometry();
+            _sceneStatus = "No campus.obj found; built-in test scene";
+        }
 
+        _vertexCount = vertices.Length / 6;
         _vao = GL.GenVertexArray();
         _vbo = GL.GenBuffer();
         GL.BindVertexArray(_vao);
@@ -48,7 +75,8 @@ internal sealed class CampusWalkWindow : GameWindow
 
         CursorState = CursorState.Grabbed;
         Console.WriteLine($"OpenGL: {GL.GetString(StringName.Version)}");
-        Console.WriteLine("Starter scene loaded. Campus model import is not wired up yet.");
+        Console.WriteLine(_sceneStatus);
+        Title = $"JSUT Campus Walk - {_sceneStatus}";
     }
 
     protected override void OnUpdateFrame(FrameEventArgs args)
@@ -75,19 +103,14 @@ internal sealed class CampusWalkWindow : GameWindow
 
         var aspect = Size.Y == 0 ? 16f / 9f : (float)Size.X / Size.Y;
         var projection = Matrix4.CreatePerspectiveFieldOfView(
-            MathHelper.DegreesToRadians(65f), aspect, 0.1f, 500f);
+            MathHelper.DegreesToRadians(65f), aspect, 0.1f, 2000f);
         var view = _camera.GetViewMatrix();
+        var model = _sceneModel;
 
         GL.UniformMatrix4(_viewLocation, false, ref view);
         GL.UniformMatrix4(_projectionLocation, false, ref projection);
-
-        var ground = Matrix4.Identity;
-        GL.UniformMatrix4(_modelLocation, false, ref ground);
-        GL.DrawArrays(PrimitiveType.Triangles, 0, 6);
-
-        var placeholderBuilding = Matrix4.CreateTranslation(0f, 1f, 0f);
-        GL.UniformMatrix4(_modelLocation, false, ref placeholderBuilding);
-        GL.DrawArrays(PrimitiveType.Triangles, 6, _vertexCount - 6);
+        GL.UniformMatrix4(_modelLocation, false, ref model);
+        GL.DrawArrays(PrimitiveType.Triangles, 0, _vertexCount);
 
         SwapBuffers();
     }
@@ -107,6 +130,16 @@ internal sealed class CampusWalkWindow : GameWindow
         GL.DeleteVertexArray(_vao);
         GL.DeleteProgram(_shader);
         base.OnUnload();
+    }
+
+    private static string? FindCampusModel()
+    {
+        var candidates = new[]
+        {
+            Path.Combine(Environment.CurrentDirectory, "Assets", "Campus", "campus.obj"),
+            Path.Combine(AppContext.BaseDirectory, "Assets", "Campus", "campus.obj")
+        };
+        return candidates.FirstOrDefault(File.Exists);
     }
 
     private static float[] BuildStarterGeometry()
