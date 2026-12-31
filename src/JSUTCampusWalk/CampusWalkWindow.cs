@@ -60,7 +60,7 @@ internal sealed class CampusWalkWindow : GameWindow
             _sceneStatus = "No campus.obj found; built-in test scene";
         }
 
-        _vertexCount = vertices.Length / 6;
+        _vertexCount = vertices.Length / 9;
         _vao = GL.GenVertexArray();
         _vbo = GL.GenBuffer();
         GL.BindVertexArray(_vao);
