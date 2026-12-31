@@ -1,4 +1,5 @@
 using JSUTCampusWalk;
+using Xunit;
 
 namespace JSUTCampusWalk.Tests;
 
