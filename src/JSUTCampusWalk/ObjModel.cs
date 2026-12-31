@@ -5,8 +5,9 @@ namespace JSUTCampusWalk;
 
 internal sealed class ObjModel
 {
+    // Interleaved vertex layout: position (3), normal (3), diffuse color (3).
     public float[] Vertices { get; }
-    public int VertexCount => Vertices.Length / 6;
+    public int VertexCount => Vertices.Length / 9;
     public Vector3 Center { get; }
     public float Scale { get; }
 
@@ -23,7 +24,6 @@ internal sealed class ObjModel
             throw new FileNotFoundException("OBJ model not found.", path);
 
         var positions = new List<Vector3>();
-        var normals = new List<Vector3>();
         var triangles = new List<float>();
         var materials = new Dictionary<string, Vector3>(StringComparer.OrdinalIgnoreCase);
         var currentMaterial = new Vector3(0.72f, 0.72f, 0.72f);
@@ -39,8 +39,12 @@ internal sealed class ObjModel
             switch (parts[0])
             {
                 case "mtllib" when parts.Length >= 2:
-                    var mtlPath = Path.Combine(directory, string.Join(" ", parts.Skip(1)));
-                    if (File.Exists(mtlPath)) ReadMaterials(mtlPath, materials);
+                    // Blender normally writes one material library per line.
+                    foreach (var library in parts.Skip(1))
+                    {
+                        var mtlPath = Path.Combine(directory, library);
+                        if (File.Exists(mtlPath)) ReadMaterials(mtlPath, materials);
+                    }
                     break;
 
                 case "usemtl" when parts.Length >= 2:
@@ -50,10 +54,6 @@ internal sealed class ObjModel
 
                 case "v" when parts.Length >= 4:
                     positions.Add(new Vector3(Parse(parts[1]), Parse(parts[2]), Parse(parts[3])));
-                    break;
-
-                case "vn" when parts.Length >= 4:
-                    normals.Add(new Vector3(Parse(parts[1]), Parse(parts[2]), Parse(parts[3])));
                     break;
 
                 case "f" when parts.Length >= 4:
@@ -67,13 +67,19 @@ internal sealed class ObjModel
                         face.Add(index);
                     }
 
-                    // OBJ polygons are triangulated as a fan. Blender's exporter can also
-                    // triangulate faces before export for predictable results.
+                    // Fan triangulation; normals are derived from each triangle.
                     for (var i = 1; i < face.Count - 1; i++)
                     {
-                        AddVertex(triangles, positions[face[0]], currentMaterial);
-                        AddVertex(triangles, positions[face[i]], currentMaterial);
-                        AddVertex(triangles, positions[face[i + 1]], currentMaterial);
+                        var a = positions[face[0]];
+                        var b = positions[face[i]];
+                        var c = positions[face[i + 1]];
+                        var normal = Vector3.Cross(b - a, c - a);
+                        normal = normal.LengthSquared > 1e-12f
+                            ? Vector3.Normalize(normal)
+                            : Vector3.UnitY;
+                        AddVertex(triangles, a, normal, currentMaterial);
+                        AddVertex(triangles, b, normal, currentMaterial);
+                        AddVertex(triangles, c, normal, currentMaterial);
                     }
                     break;
             }
@@ -84,7 +90,7 @@ internal sealed class ObjModel
 
         var min = new Vector3(float.PositiveInfinity);
         var max = new Vector3(float.NegativeInfinity);
-        for (var i = 0; i < triangles.Count; i += 6)
+        for (var i = 0; i < triangles.Count; i += 9)
         {
             var p = new Vector3(triangles[i], triangles[i + 1], triangles[i + 2]);
             min = Vector3.ComponentMin(min, p);
@@ -97,8 +103,7 @@ internal sealed class ObjModel
         if (longest <= 0.0001f)
             throw new InvalidDataException("The OBJ model has invalid dimensions.");
 
-        var scale = targetSize / longest;
-        return new ObjModel(triangles.ToArray(), center, scale);
+        return new ObjModel(triangles.ToArray(), center, targetSize / longest);
     }
 
     private static void ReadMaterials(string path, Dictionary<string, Vector3> materials)
@@ -135,9 +140,10 @@ internal sealed class ObjModel
     private static float Parse(string value) =>
         float.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
 
-    private static void AddVertex(List<float> output, Vector3 p, Vector3 color)
+    private static void AddVertex(List<float> output, Vector3 p, Vector3 normal, Vector3 color)
     {
         output.Add(p.X); output.Add(p.Y); output.Add(p.Z);
+        output.Add(normal.X); output.Add(normal.Y); output.Add(normal.Z);
         output.Add(color.X); output.Add(color.Y); output.Add(color.Z);
     }
 
